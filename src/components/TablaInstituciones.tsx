@@ -121,7 +121,6 @@ export function TablaInstituciones({
                   }}
                   className="w-full border-gray-300 rounded-md p-2.5 border focus:border-[#9d2449] focus:ring-1 focus:ring-[#9d2449] text-sm"
                 >
-                  <option value="">{idioma === 'es' ? 'Todos' : 'All'}</option>T
                   <option value="56">Otro</option>
                 </select>
               </div>
@@ -235,27 +234,34 @@ export function TablaInstituciones({
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <button
-                      type="button"
-                      disabled={paginaActual <= 1}
-                      onClick={() => onCambiarPagina(paginaActual - 1)}
-                      className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50"
-                    >
-                      ← Anterior
-                    </button>
+                <button
+                  type="button"
+                  disabled={paginaActual <= 1 || cargando}
+                  onClick={() => onCambiarPagina(paginaActual - 1)}
+                  className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
+                >
+                  ← Anterior
+                </button>
 
-                    <span className="text-sm font-medium text-gray-700">
-                      Página {paginaActual } 
-                    </span>
+                <span className="text-sm font-medium text-gray-700">
+                  Página {paginaActual} de {totalPaginas || 1}
+                </span>
 
-                    <button
-                      type="button"
-                      disabled={haySiguiente}
-                      onClick={() => onCambiarPagina(paginaActual + 1)}
-                      className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50"
-                    >
-                      Siguiente →
-                    </button>
+                {/* Botón Siguiente */}
+                <button
+                  type="button"
+
+                  disabled={paginaActual >= totalPaginas || cargando} 
+                  onClick={() => {
+
+                    if (paginaActual < totalPaginas) {
+                      onCambiarPagina(paginaActual + 1)
+                    }
+                  }}
+                  className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
+                >
+                  Siguiente →
+                </button>
                   </div>
                 </div>
 

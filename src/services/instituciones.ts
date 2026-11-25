@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://172.16.11.22:8000'
+const API_BASE_URL = 'http://172.16.11.28:8000'
 
 export type InstitucionAPI = {
   id_institucion: number
@@ -62,7 +62,6 @@ export type CrearInstitucionPayload = {
   ind_empresa: string
   origen_informacion: string | null
   observaciones: string
-
 }
 
 export async function obtenerInstituciones(
@@ -76,10 +75,12 @@ export async function obtenerInstituciones(
   currentPage: number
 }> {
   const params = new URLSearchParams()
+  // 👇 Calculamos el tamaño de página correctamente
+  const pageSize = filtros.page_size ?? filtros.size ?? 10
+
   params.append('page', String(filtros.page ?? 1))
-  params.append('size', String(filtros.size ?? 10)) 
+  params.append('page_size', String(pageSize)) // 👈 Usamos 'page_size'
   params.append('ordering', '-id_institucion')
-  
 
   if (filtros.search) params.append('desc_institucion', filtros.search)
   if (filtros.id_pais) params.append('id_pais', String(filtros.id_pais))
@@ -98,7 +99,12 @@ export async function obtenerInstituciones(
   const results = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : []
   
   const count = totalHeader ? Number(totalHeader) : data?.count ?? results.length
-  const totalPages = totalPagesHeader ? Number(totalPagesHeader) : Math.max(1, Math.ceil(count / (filtros.size ?? 10)))
+  
+  // 👇 CORREGIDO: Usamos la variable pageSize
+  const totalPages = totalPagesHeader 
+    ? Number(totalPagesHeader) 
+    : Math.max(1, Math.ceil(count / pageSize))
+    
   const currentPage = currentPageHeader ? Number(currentPageHeader) : (filtros.page ?? 1)
 
   return { 

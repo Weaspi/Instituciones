@@ -1,38 +1,50 @@
-const API_BASE_URL = 'http://172.16.11.22:8000'
+const API_BASE_URL = 'http://172.16.11.28:8000'
 
-
-async function fetchTodasLasPaginas(urlBase: string, pageSize = 26) {
-  const sep = urlBase.includes('?') ? '&' : '?'
+async function fetchTodasLasPaginas(urlBase: string, pageSize = 50) {
   const todos: any[] = []
   let totalPages: number | null = null
-  let primeraAnterior: string | null = null
+  let paginaActual = 1
 
-  for (let page = 1; page <= 500; page++) {
-    const res = await fetch(
-      `${urlBase}${sep}page=${page}&page_size=${pageSize}`
-    )
 
-    if (res.status === 404 && page > 1) break
+  while (true) {
+    const sep = urlBase.includes('?') ? '&' : '?'
+    const url = `${urlBase}${sep}page=${paginaActual}&page_size=${pageSize}`
+    const res = await fetch(url)
+
+    if (res.status === 404) break
     if (!res.ok) throw new Error(`Error al cargar datos: ${res.status}`)
 
     const data = await res.json()
     const lista: any[] = Array.isArray(data) ? data : data?.results ?? []
-    if (lista.length === 0) break
+    
 
-    const primera = JSON.stringify(lista[0])
-    if (primera === primeraAnterior) break
-    primeraAnterior = primera
+    if (lista.length === 0) break
 
     todos.push(...lista)
 
-    const header = res.headers.get('X-Total-Pages')
-    if (header) totalPages = Number(header)
-    if (totalPages !== null && page >= totalPages) break
+    const headerTotalPages = res.headers.get('X-Total-Pages')
+    if (headerTotalPages) {
+      totalPages = Number(headerTotalPages)
+    }
+
+
+    if (totalPages !== null && paginaActual >= totalPages) break
+
+
     if (!Array.isArray(data) && !data?.next) break
+    
+
+    if (lista.length < pageSize) break
+
+    paginaActual++
+    
+
+    if (paginaActual > 100) break 
   }
 
   return todos
 }
+
 
 const cache = new Map<string, Promise<any[]>>()
 
@@ -47,8 +59,9 @@ function cargarCatalogo(url: string) {
   return cache.get(url)!
 }
 
-export async function obtenerPaises(_search: string = '') {
-  const lista = await cargarCatalogo(`${API_BASE_URL}/api/v1/paises`)
+export async function obtenerPaises(search: string = '') {
+  const querySearch = search ? `?search=${encodeURIComponent(search)}` : ''
+  const lista = await cargarCatalogo(`${API_BASE_URL}/api/v1/paises${querySearch}`)
 
   return lista.map((p: any) => ({
     id: String(p.id_pais),
@@ -56,26 +69,19 @@ export async function obtenerPaises(_search: string = '') {
   }))
 }
 
-export async function obtenerEntidades(idPais: number, _search: string = '') {
-  const lista = await cargarCatalogo(`${API_BASE_URL}/api/v1/estados`)
+export async function obtenerEntidades(idPais: number, search: string = '') {
+  const querySearch = search ? `&search=${encodeURIComponent(search)}` : ''
+  const lista = await cargarCatalogo(`${API_BASE_URL}/api/v1/estados?id_pais=${idPais}${querySearch}`)
 
-  const delPais = lista.filter(
-    (e: any) => e.id_pais === undefined || String(e.id_pais) === String(idPais)
-  )
-
-  return delPais.map((e: any) => ({
+  return lista.map((e: any) => ({
     id: String(e.id_estado || e.id),
     nombre: e.nombre_estado || e.nombre || e.nombre_es,
   }))
 }
 
-export async function obtenerMunicipios(
-  idEntidad: number,
-  _search: string = ''
-) {
-  const lista = await cargarCatalogo(
-    `${API_BASE_URL}/api/v1/estados/${idEntidad}/municipios`
-  )
+export async function obtenerMunicipios(idEntidad: number, search: string = '') {
+  const querySearch = search ? `?search=${encodeURIComponent(search)}` : ''
+  const lista = await cargarCatalogo(`${API_BASE_URL}/api/v1/estados/${idEntidad}/municipios${querySearch}`)
 
   return lista.map((m: any) => ({
     id: String(m.id_municipio || m.id),

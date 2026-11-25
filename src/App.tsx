@@ -1,4 +1,4 @@
-﻿import { useState, ChangeEvent, FormEvent, useEffect } from 'react'
+﻿import { useState, ChangeEvent, FormEvent, useEffect, useMemo } from 'react'
 import { TRADUCCIONES, type Idioma } from './i18n/traducciones'
 import {
   obtenerInstituciones,
@@ -8,6 +8,7 @@ import {
   type InstitucionAPI,
   type CambiosInstitucion,
 } from './services/instituciones'
+import { Toast } from './components/Toast'
 import { obtenerPaises, obtenerEntidades, obtenerMunicipios } from './services/catalogos'
 import Layout from './components/Layout'
 import {
@@ -16,7 +17,6 @@ import {
   FORM_INICIAL,
   type InstitucionForm,
   normalizar,
-  normalizarMayus,
   limpiarNombreInstitucion,
 } from './components/FormularioAlta'
 import { TablaInstituciones } from './components/TablaInstituciones'
@@ -51,6 +51,8 @@ function App() {
   const t = TRADUCCIONES[idioma]
   const [pageSize, setPageSize] = useState(10)
 
+  const [toast, setToast] = useState<{ mensaje: string, tipo: 'error' | 'success' | 'info' } | null>(null)
+
   const [paises, setPaises] = useState<any[]>([])
   const [entidades, setEntidades] = useState<any[]>([])
   const [municipios, setMunicipios] = useState<any[]>([])
@@ -81,7 +83,6 @@ function App() {
     tipo_institucion: null,
   })
 
-
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedPais(busquedaPais), 500)
     return () => clearTimeout(timer)
@@ -96,7 +97,6 @@ function App() {
     const timer = setTimeout(() => setDebouncedMunicipio(busquedaMunicipio), 500)
     return () => clearTimeout(timer)
   }, [busquedaMunicipio])
-
 
   useEffect(() => {
     obtenerPaises(debouncedPais).then(setPaises).catch(console.error)
@@ -119,6 +119,13 @@ function App() {
     }
   }, [form.entidad, debouncedMunicipio])
 
+  const institucionesSimilares = useMemo(() => {
+    const textoBusqueda = limpiarNombreInstitucion(form.nombreInstitucion)
+    if (textoBusqueda.length < 3) return []
+    return institucionesAPI.filter((inst) =>
+      normalizar(inst.desc_institucion).includes(normalizar(textoBusqueda))
+    )
+  }, [form.nombreInstitucion, institucionesAPI])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -138,7 +145,6 @@ function App() {
       try {
         setCargandoInstituciones(true)
         setErrorInstituciones(null)
-
         const data = await obtenerInstituciones({
           page: paginaActual,
           size: pageSize,
@@ -146,50 +152,32 @@ function App() {
           id_pais: filtros.id_pais,
           tipo_institucion: filtros.tipo_institucion,
         })
-
         if (cancelado) return
         setInstitucionesAPI(data.results)
         setTotalRegistros(data.count)
-        setTotalPaginas(data.totalPages)
-        setHaySiguiente(Boolean(data.next) || data.currentPage < data.totalPages)
+        const paginasTotales = Math.ceil(data.count / pageSize) || 1
+        setTotalPaginas(paginasTotales)
+        setHaySiguiente(paginaActual < paginasTotales)
       } catch (error) {
         if (!cancelado)
-          setErrorInstituciones(
-            error instanceof Error ? error.message : 'Error'
-          )
+          setErrorInstituciones(error instanceof Error ? error.message : 'Error')
       } finally {
         if (!cancelado) setCargandoInstituciones(false)
       }
     }
     cargarInstituciones()
-    return () => {
-      cancelado = true
-    }
-  }, [
-    paginaActual,
-    busquedaDebounced,
-    filtros.id_pais,
-    filtros.tipo_institucion,
-    pageSize,
-    refreshTrigger,
-  ])
+    return () => { cancelado = true }
+  }, [paginaActual, busquedaDebounced, filtros.id_pais, filtros.tipo_institucion, pageSize, refreshTrigger])
 
   useEffect(() => {
     if (form.tipoInstitucion === 'NACIONAL') {
       setForm((prev) => ({ ...prev, pais: '143' }))
     } else if (form.tipoInstitucion === 'EXTRANJERA') {
-      setForm((prev) => ({
-        ...prev,
-        pais: '',
-        entidad: '',
-        municipio: '',
-      }))
+      setForm((prev) => ({ ...prev, pais: '', entidad: '', municipio: '' }))
     }
   }, [form.tipoInstitucion])
 
-  const handleChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
@@ -201,16 +189,13 @@ function App() {
     const esNacional = form.tipoInstitucion === 'NACIONAL'
 
     if (esNacional && !form.entidad) {
-      alert('Selecciona una entidad')
+      setToast({ mensaje: 'Selecciona una entidad', tipo: 'error' })
       return
     }
 
     const payload = {
       desc_institucion: limpiarNombreInstitucion(form.nombreInstitucion).trim(),
-      cve_institucion: `INST-${new Date()
-        .toISOString()
-        .slice(0, 10)
-        .replace(/-/g, '')}`,
+      cve_institucion: `INST-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`,
       cve_peoplesoft: '',
       tipo_institucion: form.tipoInstitucion || '',
       id_tipo_institucion: esNacional ? 1 : 2,
@@ -229,6 +214,8 @@ function App() {
     try {
       setEnviado(true)
       await crearInstitucion(payload as any)
+      
+      setToast({ mensaje: 'Institución registrada correctamente.', tipo: 'success' })
       setPaginaActual(1)
       setBusquedaDebounced('')
       setFiltros({ search: '', id_pais: null, tipo_institucion: null })
@@ -236,7 +223,7 @@ function App() {
       setVista('lista')
       setForm(FORM_INICIAL)
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Error')
+      setToast({ mensaje: error instanceof Error ? error.message : 'Error', tipo: 'error' })
       setEnviado(false)
     }
   }
@@ -247,13 +234,11 @@ function App() {
 
     if (formEdicion.tipoInstitucion !== (editando.tipo_institucion ?? '')) {
       cambios.tipo_institucion = formEdicion.tipoInstitucion || undefined
-      cambios.id_tipo_institucion =
-        formEdicion.tipoInstitucion === 'NACIONAL' ? 1 : 2
+      cambios.id_tipo_institucion = formEdicion.tipoInstitucion === 'NACIONAL' ? 1 : 2
     }
 
-  const nombreMayus = limpiarNombreInstitucion(formEdicion.nombreInstitucion).trim()
-    if (nombreMayus !== editando.desc_institucion)
-      cambios.desc_institucion = nombreMayus
+    const nombreMayus = limpiarNombreInstitucion(formEdicion.nombreInstitucion).trim()
+    if (nombreMayus !== editando.desc_institucion) cambios.desc_institucion = nombreMayus
 
     if (String(formEdicion.entidad) !== String(editando.id_entidad ?? '')) {
       cambios.id_entidad = Number(formEdicion.entidad) || null
@@ -263,12 +248,12 @@ function App() {
       cambios.id_pais = Number(formEdicion.pais)
     }
 
-    if (
-      formEdicion.tipoInstitucionNivelUno !== (editando.nivel_uno_nombre ?? '')
-    ) {
-      cambios.id_tipo_inst_nivel_uno = obtenerIdNivelUno(
-        formEdicion.tipoInstitucionNivelUno
-      )
+    if (String(formEdicion.municipio) !== String(editando.id_municipio ?? '')) {
+      cambios.id_municipio = Number(formEdicion.municipio) || null
+    }
+
+    if (formEdicion.tipoInstitucionNivelUno !== (editando.nivel_uno_nombre ?? '')) {
+      cambios.id_tipo_inst_nivel_uno = obtenerIdNivelUno(formEdicion.tipoInstitucionNivelUno)
     }
 
     if (formEdicion.origenInformacion !== (editando.origen_informacion ?? ''))
@@ -277,10 +262,11 @@ function App() {
     if (Object.keys(cambios).length > 0) {
       try {
         await actualizarInstitucion(editando.id_institucion, cambios)
+        setToast({ mensaje: 'Institución actualizada correctamente.', tipo: 'success' })
         setRefreshTrigger((p) => p + 1)
         setEditando(null)
       } catch (error) {
-        alert(error instanceof Error ? error.message : 'Error')
+        setToast({ mensaje: error instanceof Error ? error.message : 'Error', tipo: 'error' })
       }
     } else setEditando(null)
   }
@@ -293,11 +279,12 @@ function App() {
     if (editando) {
       try {
         await eliminarInstitucion(editando.id_institucion)
+        setToast({ mensaje: 'Institución eliminada correctamente.', tipo: 'success' })
         setRefreshTrigger((p) => p + 1)
         setEditando(null)
         setModalEliminarAbierto(false)
       } catch (error) {
-        alert(error instanceof Error ? error.message : 'Error')
+        setToast({ mensaje: error instanceof Error ? error.message : 'Error', tipo: 'error' })
       }
     }
   }
@@ -313,7 +300,7 @@ function App() {
       onIrMasiva={() => setVista('masiva')}
     >
       {vista === 'masiva' ? (
-        <CargaMasiva /> 
+        <CargaMasiva />
       ) : vista === 'lista' ? (
         <TablaInstituciones
           institucionesAPI={institucionesAPI}
@@ -346,9 +333,10 @@ function App() {
           paises={paises}
           entidades={entidades}
           municipios={municipios}
-          setBusquedaPais={setBusquedaPais}           
-          setBusquedaEntidad={setBusquedaEntidad}    
-          setBusquedaMunicipio={setBusquedaMunicipio} 
+          setBusquedaPais={setBusquedaPais}
+          setBusquedaEntidad={setBusquedaEntidad}
+          setBusquedaMunicipio={setBusquedaMunicipio}
+          institucionesSimilares={institucionesSimilares}
         />
       )}
 
@@ -363,9 +351,9 @@ function App() {
           paises={paises}
           entidades={entidades}
           municipios={municipios}
-          setBusquedaPais={setBusquedaPais}           
-          setBusquedaEntidad={setBusquedaEntidad}     
-          setBusquedaMunicipio={setBusquedaMunicipio} 
+          setBusquedaPais={setBusquedaPais}
+          setBusquedaEntidad={setBusquedaEntidad}
+          setBusquedaMunicipio={setBusquedaMunicipio}
         />
       )}
 
@@ -375,6 +363,14 @@ function App() {
         onConfirm={ejecutarEliminacion}
         onCancel={() => setModalEliminarAbierto(false)}
       />
+
+      {toast && (
+        <Toast
+          mensaje={toast.mensaje}
+          tipo={toast.tipo}
+          onCerrar={() => setToast(null)}
+        />
+      )}
     </Layout>
   )
 }

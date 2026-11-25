@@ -829,7 +829,7 @@ tbody tr:hover {
 
 /* Hover de selects */
 select:hover {
-  background-color: var(--pverde200);
+  background-color: var(--pverde100);
     
 }
 

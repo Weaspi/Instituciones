@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef, ChangeEvent } from 'react'
 import { TRADUCCIONES, type Traduccion } from '../i18n/traducciones'
+import { obtenerPaises, obtenerEntidades, obtenerMunicipios } from '../services/catalogos'
 
 export type InstitucionForm = {
   nombreInstitucion: string
@@ -17,63 +18,38 @@ export type InstitucionForm = {
 }
 
 export const FORM_INICIAL: InstitucionForm = {
-  nombreInstitucion: '', 
-  tipoInstitucion: '', 
-  tipoInstitucionNivelUno: '', 
-  tipoInstitucionNivelDos: '',
-  pais: '', 
-  entidad: '', 
-  municipio: '', 
-  privada: '',
-  nombre: '', 
-  correo: '', 
-  observaciones: '', 
-  origenInformacion: '',
+  nombreInstitucion: '', tipoInstitucion: '', tipoInstitucionNivelUno: '', tipoInstitucionNivelDos: '',
+  pais: '', entidad: '', municipio: '', privada: '', nombre: '', correo: '', observaciones: '', origenInformacion: '',
 }
 
-// 👇 FUNCIÓN DE LIMPIEZA OPTIMIZADA
 export const limpiarNombreInstitucion = (s: string) =>
-  s
-    .toUpperCase()
-    .normalize('NFD')
-    .replace(/N\u0303/g, 'Ñ') // conserva la Ñ
-    .replace(/[\u0300-\u036f]/g, '') // quita acentos
-    .replace(/[.,]/g, '') // quita puntos y comas
-    .replace(/^\s+/, '') // quita espacios al inicio
-    .replace(/\s{2,}/g, ' ') // evita espacios dobles
+  s.toUpperCase().normalize('NFD').replace(/N\u0303/g, 'Ñ').replace(/[\u0300-\u036f]/g, '').replace(/[.,]/g, '').replace(/_/g, ' ').replace(/^\s+/, '').replace(/\s{2,}/g, ' ')
 
 export const normalizar = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
-export const normalizarMayus = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
+export const normalizarMayus = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
 
 function AutocompleteTabla({ 
-  value, 
-  onChange, 
-  opciones, 
-  placeholder,
-  disabled,
-  onSearch 
+  value, onChange, opciones, placeholder, disabled, onSearch 
 }: { 
-  value: string, 
-  onChange: (id: string) => void, 
-  opciones: any[], 
-  placeholder: string,
-  disabled?: boolean,
-  onSearch?: (search: string) => void
+  value: string, onChange: (id: string) => void, opciones: any[], placeholder: string, disabled?: boolean, onSearch?: (search: string) => void
 }) {
   const [abierto, setAbierto] = useState(false)
   const [busqueda, setBusqueda] = useState('')
+  const [escribiendo, setEscribiendo] = useState(false) 
   const contenedorRef = useRef<HTMLDivElement>(null)
 
   const opcionSeleccionada = opciones.find(o => String(o.id) === value)
-  const textoMostrado = opcionSeleccionada ? opcionSeleccionada.nombre : busqueda
+const textoMostrado = escribiendo 
+    ? busqueda 
+    : (opcionSeleccionada?.nombre ?? (disabled && value === '143' ? 'México' : ''))
 
   useEffect(() => {
     const handler = (e: MouseEvent) => { 
-      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) setAbierto(false) 
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setAbierto(false)
+        setEscribiendo(false)
+        setBusqueda('')
+      }
     }
     document.addEventListener('mousedown', handler); return () => document.removeEventListener('mousedown', handler)
   }, [])
@@ -93,11 +69,12 @@ function AutocompleteTabla({
         disabled={disabled}
         onChange={(e) => {
           setBusqueda(e.target.value)
+          setEscribiendo(true)
           setAbierto(true)
           if (onSearch) onSearch(e.target.value) 
           if (e.target.value === '') onChange('') 
         }}
-        onFocus={() => setAbierto(true)}
+        onFocus={() => { setAbierto(true); setEscribiendo(true); setBusqueda('') }}
         autoComplete="off"
         className={`w-full rounded-md shadow-sm p-2 border focus:border-[#5c0a2e] focus:ring-[#5c0a2e] ${
           disabled ? 'bg-gray-100 border-gray-200 text-gray-500 cursor-not-allowed' : 'bg-white border-gray-300'
@@ -113,7 +90,7 @@ function AutocompleteTabla({
                 return (
                   <tr 
                     key={op.id} 
-                    onClick={() => { onChange(String(op.id)); setAbierto(false); setBusqueda('') }}
+                    onClick={() => { onChange(String(op.id)); setAbierto(false); setEscribiendo(false); setBusqueda('') }}
                     className={`cursor-pointer transition-colors ${activo ? 'bg-[#5c0a2e]/5' : 'hover:bg-gray-50'}`}
                   >
                     <td className="px-3 py-2 text-gray-700">{op.nombre}</td>
@@ -167,12 +144,7 @@ function NivelConOpciones({ form, setForm, name, opciones, t }: any) {
       {opcion === otra && (
         <div className="space-y-1.5 pt-2">
           <label htmlFor={`otro-${name}`} className="text-xs font-medium text-gray-600">{t.especificaTipo}</label>
-          <input id={`otro-${name}`} 
-          type="text" 
-          placeholder={t.phOtroTipo} 
-          value={otroTexto} 
-          onChange={(e) => handleOtroChange(e.target.value)} 
-          autoFocus className="w-full border-gray-300 rounded-md p-2 border" />
+          <input id={`otro-${name}`} type="text" placeholder={t.phOtroTipo} value={otroTexto} onChange={(e) => handleOtroChange(e.target.value)} autoFocus className="w-full border-gray-300 rounded-md p-2 border" />
         </div>
       )}
     </div>
@@ -218,15 +190,9 @@ function NivelesAcordeon({ form, setForm, t }: any) {
   )
 }
 
-export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloqueado, enviado, setVista, t, paises, entidades, municipios }: any) {
+export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloqueado, enviado, setVista, t, paises, entidades, municipios, setBusquedaPais, setBusquedaEntidad, setBusquedaMunicipio, institucionesSimilares }: any) {
   const camposObligatorios = [
-    form.nombreInstitucion,
-    form.tipoInstitucion,
-    form.privada,
-    form.tipoInstitucionNivelUno,
-    form.tipoInstitucionNivelDos,
-    form.pais,
-    form.origenInformacion,
+    form.nombreInstitucion, form.tipoInstitucion, form.privada, form.tipoInstitucionNivelUno, form.tipoInstitucionNivelDos, form.pais, form.origenInformacion,
   ]
 
   const camposLlenos = camposObligatorios.filter((valor) => valor && valor.trim() !== '').length
@@ -235,31 +201,22 @@ export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloq
   return (
     <main className="flex-1 p-6 md:p-10 bg-white min-h-screen">
       <div className="flex items-center justify-between mb-4 pb-4 border-b-2 border-gray-200">
-        <h1 className="text-2xl font-semibold text-gray-900 font-(family-name:--font-patria)">
-          {t.altaTitulo}
-        </h1>
+        <h1 className="text-2xl font-semibold text-gray-900 font-(family-name:--font-patria)">{t.altaTitulo}</h1>
       </div>
 
       <div className="w-full mb-8">
         <div className="flex justify-between items-center mb-2">
-          <span className="text-sm font-medium text-gray-600">
-            {t.progreso}
-          </span>
+          <span className="text-sm font-medium text-gray-600">{t.progreso}</span>
           <span className="text-sm font-bold text-(--pverde900)">{progreso}%</span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-2.5">
-          <div 
-            className="bg-(--dorado500) h-2.5 rounded-full transition-all duration-500 ease-out" 
-            style={{ width: `${progreso}%` }}
-          ></div>
+          <div className="bg-(--dorado500) h-2.5 rounded-full transition-all duration-500 ease-out" style={{ width: `${progreso}%` }}></div>
         </div>
       </div>
 
-      <p className="text-sm text-gray-500 mb-8">
-        {t.altaSubtitulo}<span className="text-red-500">*</span>{t.altaSubtitulo2}</p>
+      <p className="text-sm text-gray-500 mb-8">{t.altaSubtitulo}<span className="text-red-500">*</span>{t.altaSubtitulo2}</p>
 
       <form onSubmit={handleSubmit} className="space-y-8">
-        
         <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-gray-800 font-(family-name:--font-patria)">{t.datosInstitucion}</h3>
@@ -267,30 +224,26 @@ export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloq
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="space-y-1.5 md:col-span-2">
+            <div className="space-y-1.5 md:col-span-2 relative">
               <label className="text-sm font-bold text-gray-700">{t.nombreInstitucion} <span className="text-red-500">*</span></label>
-              
-              {/* 👇 INPUT CORREGIDO CON limpiarNombreInstitucion 👇 */}
               <input
                 name="nombreInstitucion"
                 type="text"
                 placeholder={t.phNombreInstitucion}
                 value={form.nombreInstitucion}
-                onChange={(e) =>
-                  setForm((prev: any) => ({
-                    ...prev,
-                    nombreInstitucion: limpiarNombreInstitucion(e.target.value),
-                  }))
-                }
-                onBlur={() =>
-                  setForm((prev: any) => ({
-                    ...prev,
-                    nombreInstitucion: prev.nombreInstitucion.trimEnd(),
-                  }))
-                }
+                onChange={(e) => setForm((prev: any) => ({ ...prev, nombreInstitucion: limpiarNombreInstitucion(e.target.value) }))}
+                onBlur={() => setForm((prev: any) => ({ ...prev, nombreInstitucion: prev.nombreInstitucion.trimEnd() }))}
                 required
                 className="w-full border-gray-300 rounded-md shadow-sm p-2 border focus:border-[#5c0a2e] focus:ring-[#5c0a2e]"
               />
+              {institucionesSimilares && institucionesSimilares.length > 0 && (
+                <div className="absolute z-50 mt-1 w-full bg-yellow-50 border border-yellow-300 rounded-md shadow-lg p-3 text-sm">
+                  <p className="font-semibold text-yellow-800 mb-1">⚠️ Posibles duplicados encontrados:</p>
+                  <ul className="list-disc pl-5 text-yellow-700 max-h-32 overflow-y-auto">
+                    {institucionesSimilares.map((inst: any) => <li key={inst.id_institucion}>{inst.desc_institucion}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -313,12 +266,7 @@ export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloq
 
             <div className="space-y-1.5">
               <label className="text-sm font-bold text-gray-700">{t.origenInformacion} <span className="text-red-500">*</span></label>
-              <select 
-              name="origenInformacion" 
-              value={form.origenInformacion} 
-              onChange={handleChange} 
-              required 
-              className="w-full border-gray-300 rounded-md p-2 border focus:border-[#5c0a2e]">
+              <select name="origenInformacion" value={form.origenInformacion} onChange={handleChange} required className="w-full border-gray-300 rounded-md p-2 border focus:border-[#5c0a2e]">
                 <option value="">{t.seleccionaOpcion}</option>
                 {t.opcionesOrigen.map((op: string) => <option key={op} value={op}>{op}</option>)}
               </select>
@@ -339,36 +287,17 @@ export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloq
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1.5">
               <label className="text-sm font-bold text-gray-700">{t.pais} <span className="text-red-500">*</span></label>
-
-              <AutocompleteTabla 
-                value={form.pais} 
-                onChange={(v) => setForm((prev: any) => ({ ...prev, pais: v }))} 
-                opciones={paises} 
-                placeholder="Selecciona o busca el país..."
-                disabled={form.tipoInstitucion === 'NACIONAL'} 
-              />
+              <AutocompleteTabla value={form.pais} onChange={(v) => setForm((prev: any) => ({ ...prev, pais: v }))} opciones={paises} placeholder="Selecciona o busca el país..." disabled={form.tipoInstitucion === 'NACIONAL'} onSearch={setBusquedaPais} />
             </div>
 
             <div className="space-y-1.5">
               <label className="text-sm font-bold text-gray-700">{t.entidad} <span className="text-gray-400">{t.opcional}</span></label>
-              <AutocompleteTabla 
-                value={form.entidad} 
-                onChange={(v) => setForm((prev: any) => ({ ...prev, entidad: v }))} 
-                opciones={entidades} 
-                placeholder="Selecciona o busca el estado..."
-                disabled={bloqueado || !form.pais} 
-              />
+              <AutocompleteTabla value={form.entidad} onChange={(v) => setForm((prev: any) => ({ ...prev, entidad: v }))} opciones={entidades} placeholder="Selecciona o busca el estado..." disabled={bloqueado || !form.pais} onSearch={setBusquedaEntidad} />
             </div>
 
             <div className="space-y-1.5">
               <label className="text-sm font-bold text-gray-700">{t.municipio} <span className="text-gray-400">{t.opcional}</span></label>
-              <AutocompleteTabla 
-                value={form.municipio} 
-                onChange={(v) => setForm((prev: any) => ({ ...prev, municipio: v }))} 
-                opciones={municipios} 
-                placeholder="Selecciona o busca el municipio..."
-                disabled={bloqueado || !form.entidad} 
-              />
+              <AutocompleteTabla value={form.municipio} onChange={(v) => setForm((prev: any) => ({ ...prev, municipio: v }))} opciones={municipios} placeholder="Selecciona o busca el municipio..." disabled={bloqueado || !form.entidad} onSearch={setBusquedaMunicipio} />
             </div>
           </div>
         </div>
@@ -417,21 +346,39 @@ export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloq
   )
 }
 
-export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEliminar, paises, entidades, municipios }: any) {
+export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEliminar, paises }: any) {
+
   const [form, setForm] = useState<InstitucionForm>({
     nombreInstitucion: institucion.desc_institucion,
     tipoInstitucion: institucion.tipo_institucion ?? '',
     tipoInstitucionNivelUno: institucion.nivel_uno_nombre ?? '',
     tipoInstitucionNivelDos: institucion.nivel_dos_nombre ?? '',
-    pais: String(paises.find((p: any) => p.nombre === institucion.pais_nombre)?.id ?? ''),
-    entidad: String(entidades.find((e: any) => e.nombre === institucion.entidad_nombre)?.id ?? ''),
-    municipio: String(municipios.find((m: any) => m.nombre === institucion.municipio_nombre)?.id ?? ''),
+    pais: String(institucion.id_pais ?? ''),
+    entidad: String(institucion.id_entidad ?? ''),
+    municipio: String(institucion.id_municipio ?? ''),
     privada: institucion.ind_empresa === '1' || institucion.ind_empresa === 'S' ? 'SI' : 'NO',
     nombre: '',
     correo: '', 
     observaciones: '', 
     origenInformacion: institucion.origen_informacion ?? '',
   })
+
+  const [entidades, setEntidades] = useState<any[]>([])
+  const [municipios, setMunicipios] = useState<any[]>([])
+
+  useEffect(() => {
+    let activo = true
+    if (!form.pais) { setEntidades([]); return }
+    obtenerEntidades(Number(form.pais)).then(lista => { if (activo) setEntidades(lista) }).catch(console.error)
+    return () => { activo = false }
+  }, [form.pais])
+
+  useEffect(() => {
+    let activo = true
+    if (!form.entidad) { setMunicipios([]); return }
+    obtenerMunicipios(Number(form.entidad)).then(lista => { if (activo) setMunicipios(lista) }).catch(console.error)
+    return () => { activo = false }
+  }, [form.entidad])
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
@@ -448,23 +395,12 @@ export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEli
         <div className="p-4 space-y-4">
           <div>
             <label className="text-sm font-medium text-slate-700 block mb-1">{t.nombreInstitucion}</label>
-            {/* 👇 INPUT CORREGIDO CON limpiarNombreInstitucion 👇 */}
             <input
               type="text"
               name="nombreInstitucion"
               value={form.nombreInstitucion}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  nombreInstitucion: limpiarNombreInstitucion(e.target.value),
-                }))
-              }
-              onBlur={() =>
-                setForm((prev) => ({
-                  ...prev,
-                  nombreInstitucion: prev.nombreInstitucion.trimEnd(),
-                }))
-              }
+              onChange={(e) => setForm((prev) => ({ ...prev, nombreInstitucion: limpiarNombreInstitucion(e.target.value) }))}
+              onBlur={() => setForm((prev) => ({ ...prev, nombreInstitucion: prev.nombreInstitucion.trimEnd() }))}
               className="input-style w-full"
             />
           </div>
@@ -486,11 +422,12 @@ export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEli
           </div>
           <div>
             <label className="text-sm font-medium text-slate-700 block mb-1">{t.pais}</label>
-            <AutocompleteTabla 
-              value={form.pais} 
-              onChange={(v) => setForm((prev) => ({ ...prev, pais: v }))} 
-              opciones={paises} 
-              placeholder="Selecciona un país"
+          <AutocompleteTabla 
+            value={form.pais} 
+            onChange={(v) => setForm((prev) => ({ ...prev, pais: v, entidad: '', municipio: '' }))} 
+            opciones={paises} 
+            placeholder="Selecciona un país"
+            disabled={form.tipoInstitucion === 'NACIONAL'} 
             />
           </div>
 
@@ -498,9 +435,10 @@ export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEli
             <label className="text-sm font-medium text-slate-700 block mb-1">{t.entidad}</label>
             <AutocompleteTabla 
               value={form.entidad} 
-              onChange={(v) => setForm((prev) => ({ ...prev, entidad: v }))} 
+              onChange={(v) => setForm((prev) => ({ ...prev, entidad: v, municipio: '' }))} 
               opciones={entidades} 
               placeholder="Selecciona una entidad"
+              disabled={!form.pais}
             />
           </div>
 
@@ -511,6 +449,7 @@ export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEli
               onChange={(v) => setForm((prev) => ({ ...prev, municipio: v }))} 
               opciones={municipios} 
               placeholder="Selecciona un municipio"
+              disabled={!form.entidad}
             />
           </div>
 
@@ -536,11 +475,7 @@ export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEli
         </div>
 
         <div className="flex items-center justify-between border-t border-slate-200 p-4 sticky bottom-0 bg-white">
-          <button 
-            type="button" 
-            onClick={onEliminar} 
-            className="text-sm font-medium text-(--pguinda600) hover:text-(--pguinda900) transition-colors"
-          >
+          <button type="button" onClick={onEliminar} className="text-sm font-medium text-(--pguinda600) hover:text-(--pguinda900) transition-colors">
             {idioma === 'es' ? 'Eliminar' : 'Delete'}
           </button>
           <div className="flex gap-3">
