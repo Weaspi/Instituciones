@@ -24,13 +24,15 @@ export function TablaInstituciones({
   setFiltros, 
   onEditar, 
   pageSize, 
-  setPageSize
+  setPageSize,
+  paises 
 }: {
   institucionesAPI: InstitucionAPI[]
   cargando: boolean
   error: string | null
   t: Traduccion
   idioma: Idioma
+  paises: any[] 
   paginaActual: number
   totalPaginas: number
   totalRegistros: number
@@ -75,13 +77,11 @@ export function TablaInstituciones({
   }, [institucionesAPI])
 
   return (
-    <div className="w-full bg-[#ffffff] min-h-screen pb-12 pt-8">
-      <div className="max-w-[1700px] mx-auto px-4 md:px-8">
+    <div className="w-full">
+      <div className="max-w-8xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
         
         <div className="mb-6">
-          <span className="text-xs font-semibold tracking-wider text-[#9d2449] uppercase">
-            {t.catalogo}
-          </span>
+          <span className="text-xs font-semibold tracking-wider text-[#9d2449] uppercase">{t.catalogo}</span>
           <h2 className="text-[22px] font-semibold text-gray-900 leading-tight font-(family-name:--font-patria)">
             {t.listaTitulo}
           </h2>
@@ -121,7 +121,12 @@ export function TablaInstituciones({
                   }}
                   className="w-full border-gray-300 rounded-md p-2.5 border focus:border-[#9d2449] focus:ring-1 focus:ring-[#9d2449] text-sm"
                 >
-                  <option value="56">Otro</option>
+                  <option value="">{idioma === 'es' ? 'Todos' : 'All'}</option>
+                  {paises.map((pais) => (
+                    <option key={pais.id} value={pais.id}>
+                      {pais.nombre}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -171,7 +176,6 @@ export function TablaInstituciones({
                   <table className="min-w-full text-sm text-left">
                     <thead className="bg-gray-50 text-gray-700 border-b border-gray-200">
                       <tr>
-                    
                         <th className="px-4 py-3 font-semibold font-(family-name:--font-patria)">{t.colNombre}</th>
                         <th className="px-4 py-3 font-semibold font-(family-name:--font-patria)">{t.colTipoInstitucion || 'Tipo de Inst.'}</th>
                         <th className="px-4 py-3 font-semibold font-(family-name:--font-patria)">{t.colPais}</th>
@@ -184,8 +188,7 @@ export function TablaInstituciones({
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {filtradas.map((i) => (
-                        <tr key={i._id}
-                         className="hover:bg-gray-50/50 transition-colors">
+                        <tr key={i._id} className="hover:bg-gray-50/50 transition-colors">
                           <td className="px-4 py-3 text-gray-900 font-medium">{i.nombreInstitucion}</td>
                           <td className="px-4 py-3 text-gray-600">{i.tipoInstitucion}</td>
                           <td className="px-4 py-3 text-gray-600">{i.pais}</td>
@@ -234,37 +237,29 @@ export function TablaInstituciones({
                   </div>
 
                   <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  disabled={paginaActual <= 1 || cargando}
-                  onClick={() => onCambiarPagina(paginaActual - 1)}
-                  className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
-                >
-                  ← Anterior
-                </button>
+                    <button
+                      type="button"
+                      disabled={paginaActual <= 1 || cargando}
+                      onClick={() => onCambiarPagina(paginaActual - 1)}
+                      className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
+                    >
+                      ← Anterior
+                    </button>
 
-                <span className="text-sm font-medium text-gray-700">
-                  Página {paginaActual} de {totalPaginas || 1}
-                </span>
+                    <span className="text-sm font-medium text-gray-700">
+                      Página {paginaActual} {totalPaginas > 1 ? `de ${totalPaginas}` : ''}
+                    </span>
 
-                {/* Botón Siguiente */}
-                <button
-                  type="button"
-
-                  disabled={paginaActual >= totalPaginas || cargando} 
-                  onClick={() => {
-
-                    if (paginaActual < totalPaginas) {
-                      onCambiarPagina(paginaActual + 1)
-                    }
-                  }}
-                  className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
-                >
-                  Siguiente →
-                </button>
+                    <button
+                      type="button"
+                      disabled={paginaActual >= totalPaginas || cargando}
+                      onClick={() => onCambiarPagina(paginaActual + 1)}
+                      className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
+                    >
+                      Siguiente →
+                    </button>
                   </div>
                 </div>
-
               </>
             )}
           </div>

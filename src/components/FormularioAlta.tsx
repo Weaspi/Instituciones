@@ -39,7 +39,7 @@ function AutocompleteTabla({
   const contenedorRef = useRef<HTMLDivElement>(null)
 
   const opcionSeleccionada = opciones.find(o => String(o.id) === value)
-const textoMostrado = escribiendo 
+  const textoMostrado = escribiendo 
     ? busqueda 
     : (opcionSeleccionada?.nombre ?? (disabled && value === '143' ? 'México' : ''))
 
@@ -190,7 +190,25 @@ function NivelesAcordeon({ form, setForm, t }: any) {
   )
 }
 
-export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloqueado, enviado, setVista, t, paises, entidades, municipios, setBusquedaPais, setBusquedaEntidad, setBusquedaMunicipio, institucionesSimilares }: any) {
+export function FormularioAlta({ 
+  form, 
+  setForm, 
+  handleSubmit, 
+  handleChange, 
+  bloqueado, 
+  enviado, 
+  setVista, 
+  t, 
+  paises, 
+  entidades, 
+  municipios, 
+  setBusquedaPais, 
+  setBusquedaEntidad, 
+  setBusquedaMunicipio, 
+  institucionesSimilares,
+  buscandoDuplicados // 👈 Se recibe
+}: any) {
+
   const camposObligatorios = [
     form.nombreInstitucion, form.tipoInstitucion, form.privada, form.tipoInstitucionNivelUno, form.tipoInstitucionNivelDos, form.pais, form.origenInformacion,
   ]
@@ -199,7 +217,8 @@ export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloq
   const progreso = Math.round((camposLlenos / camposObligatorios.length) * 100)
 
   return (
-    <main className="flex-1 p-6 md:p-10 bg-white min-h-screen">
+    <main className="flex-1 w-full p-4 md:p-8">
+      
       <div className="flex items-center justify-between mb-4 pb-4 border-b-2 border-gray-200">
         <h1 className="text-2xl font-semibold text-gray-900 font-(family-name:--font-patria)">{t.altaTitulo}</h1>
       </div>
@@ -236,11 +255,18 @@ export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloq
                 required
                 className="w-full border-gray-300 rounded-md shadow-sm p-2 border focus:border-[#5c0a2e] focus:ring-[#5c0a2e]"
               />
-              {institucionesSimilares && institucionesSimilares.length > 0 && (
+              
+              {buscandoDuplicados && (
+                <p className="text-sm text-gray-500 mt-1">Buscando duplicados...</p>
+              )}
+
+              {!buscandoDuplicados && institucionesSimilares && institucionesSimilares.length > 0 && (
                 <div className="absolute z-50 mt-1 w-full bg-yellow-50 border border-yellow-300 rounded-md shadow-lg p-3 text-sm">
-                  <p className="font-semibold text-yellow-800 mb-1">⚠️ Posibles duplicados encontrados:</p>
+                  <p className="font-semibold text-yellow-800 mb-1">Posibles duplicados encontrados:</p>
                   <ul className="list-disc pl-5 text-yellow-700 max-h-32 overflow-y-auto">
-                    {institucionesSimilares.map((inst: any) => <li key={inst.id_institucion}>{inst.desc_institucion}</li>)}
+                    {institucionesSimilares.map((inst: any) => (
+                      <li key={inst.id_institucion}>{inst.desc_institucion}</li>
+                    ))}
                   </ul>
                 </div>
               )}
@@ -298,30 +324,6 @@ export function FormularioAlta({ form, setForm, handleSubmit, handleChange, bloq
             <div className="space-y-1.5">
               <label className="text-sm font-bold text-gray-700">{t.municipio} <span className="text-gray-400">{t.opcional}</span></label>
               <AutocompleteTabla value={form.municipio} onChange={(v) => setForm((prev: any) => ({ ...prev, municipio: v }))} opciones={municipios} placeholder="Selecciona o busca el municipio..." disabled={bloqueado || !form.entidad} onSearch={setBusquedaMunicipio} />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-          <div className="mb-6">
-            <h3 className="text-lg font-semibold text-gray-800 font-(family-name:--font-patria)">{t.contacto}</h3>
-            <p className="text-sm text-gray-500">{t.informacion}</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-1.5">
-              <label className="text-sm font-bold text-gray-700">{t.nombre} <span className="text-red-500">*</span></label>
-              <input name="nombre" type="text" placeholder={t.phNombre} value={form.nombre} onChange={handleChange} required className="w-full border-gray-300 rounded-md p-2 border focus:border-[#5c0a2e]" />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-bold text-gray-700">{t.correo} <span className="text-red-500">*</span></label>
-              <input name="correo" type="email" placeholder={t.phCorreo} value={form.correo} onChange={handleChange} required className="w-full border-gray-300 rounded-md p-2 border focus:border-[#5c0a2e]" />
-            </div>
-
-            <div className="space-y-1.5 md:col-span-2">
-              <label className="text-sm font-bold text-gray-700">{t.observaciones} <span className="text-gray-400">{t.opcional}</span></label>
-              <textarea name="observaciones" placeholder={t.phObservaciones} value={form.observaciones} onChange={handleChange} rows={3} className="w-full border-gray-300 rounded-md p-2 border focus:border-[#5c0a2e]" />
             </div>
           </div>
         </div>

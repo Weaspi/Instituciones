@@ -83,6 +83,9 @@ function App() {
     tipo_institucion: null,
   })
 
+  const [duplicadosApi, setDuplicadosApi] = useState<InstitucionAPI[]>([])
+  const [buscandoDuplicados, setBuscandoDuplicados] = useState(false)
+
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedPais(busquedaPais), 500)
     return () => clearTimeout(timer)
@@ -119,13 +122,34 @@ function App() {
     }
   }, [form.entidad, debouncedMunicipio])
 
-  const institucionesSimilares = useMemo(() => {
+
+  useEffect(() => {
     const textoBusqueda = limpiarNombreInstitucion(form.nombreInstitucion)
-    if (textoBusqueda.length < 3) return []
-    return institucionesAPI.filter((inst) =>
-      normalizar(inst.desc_institucion).includes(normalizar(textoBusqueda))
-    )
-  }, [form.nombreInstitucion, institucionesAPI])
+    
+    if (textoBusqueda.length < 3) {
+      setDuplicadosApi([])
+      return
+    }
+
+    setBuscandoDuplicados(true)
+
+    const timer = setTimeout(async () => {
+      try {
+        const data = await obtenerInstituciones({
+          page: 1,
+          page_size: 5,
+          search: textoBusqueda,
+        })
+        setDuplicadosApi(data.results)
+      } catch (error) {
+        console.error("Error buscando duplicados", error)
+      } finally {
+        setBuscandoDuplicados(false)
+      }
+    }, 500)
+
+    return () => clearTimeout(timer)
+  }, [form.nombreInstitucion])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -147,7 +171,7 @@ function App() {
         setErrorInstituciones(null)
         const data = await obtenerInstituciones({
           page: paginaActual,
-          size: pageSize,
+          page_size: pageSize,
           search: busquedaDebounced,
           id_pais: filtros.id_pais,
           tipo_institucion: filtros.tipo_institucion,
@@ -155,9 +179,14 @@ function App() {
         if (cancelado) return
         setInstitucionesAPI(data.results)
         setTotalRegistros(data.count)
-        const paginasTotales = Math.ceil(data.count / pageSize) || 1
-        setTotalPaginas(paginasTotales)
-        setHaySiguiente(paginaActual < paginasTotales)
+        setTotalPaginas(data.totalPages)
+
+        setHaySiguiente(
+          data.tieneHeaders 
+            ? paginaActual < data.totalPages 
+            : data.results.length === pageSize
+        )
+
       } catch (error) {
         if (!cancelado)
           setErrorInstituciones(error instanceof Error ? error.message : 'Error')
@@ -318,6 +347,7 @@ function App() {
           onEditar={setEditando}
           pageSize={pageSize}
           setPageSize={setPageSize}
+          paises={paises}
         />
       ) : (
         <FormularioAlta
@@ -336,7 +366,8 @@ function App() {
           setBusquedaPais={setBusquedaPais}
           setBusquedaEntidad={setBusquedaEntidad}
           setBusquedaMunicipio={setBusquedaMunicipio}
-          institucionesSimilares={institucionesSimilares}
+          institucionesSimilares={duplicadosApi}
+          buscandoDuplicados={buscandoDuplicados} 
         />
       )}
 

@@ -27,9 +27,7 @@ export const TRADUCCIONES = {
     opcionSi: 'SI',
     opcionNo: 'NO',
   
-    nombre: 'Nombre',
-    correo: 'Correo',
-    observaciones: 'Observaciones',
+
     opcional: '(Opcional)',
     irContenido: 'Ir al contenido principal',
     altEscudo: 'Ir a la página de inicio del Gobierno de México',
@@ -50,8 +48,8 @@ export const TRADUCCIONES = {
     phOtroTipo: 'Escribe el tipo',
     phOtroPoder: 'Ej. Organismo autónomo',
     guardadoEn: 'Este valor se guardará en',
-    contacto: 'Contacto y detalles',
-    informacion: 'Información del responsable y clasificación',
+
+
     informa: 'Información principal para identificar la institución.',
 
     cancelar: 'Cancelar',
@@ -90,9 +88,7 @@ export const TRADUCCIONES = {
     phInstitucionPadre: 'Ej. Universidad Nacional Autónoma de México',
     phDondeSeCargo: 'Ej. Sistema de información, Oficina de control',
     phCodigo: 'Ej. RFC, clave única, etc.',
-    phNombre: 'Nombre de la persona de contacto/responsable',
-    phCorreo: 'contacto@institucion.mx',
-    phObservaciones: 'Notas u observaciones adicionales',
+
 
     opcionesNivelUno: ['Pública', 'Privada', 'Otro'],
     opcionesNivelDos: ['Estatal', 'Federal', 'Empresa', 'Otro'],
@@ -144,9 +140,9 @@ export const TRADUCCIONES = {
     opcionSi: 'YES',
     opcionNo: 'NO',
   
-    nombre: 'Name',
-    correo: 'Email',
-    observaciones: 'Notes',
+
+
+
     opcional: '(Optional)',
     irContenido: 'Go to main content',
     altEscudo: 'Go to the Government of Mexico home page',
@@ -167,8 +163,8 @@ export const TRADUCCIONES = {
     phOtroTipo: 'Write the type',
     phOtroPoder: 'E.g. Autonomous body',
     guardadoEn: 'This value will be saved in',
-    contacto: 'Contact and details',
-    informacion: 'Information of the responsible and classification',
+
+
     informa: 'Main information to identify the institution.',
 
     cancelar: 'Cancel',
@@ -207,9 +203,6 @@ export const TRADUCCIONES = {
     phInstitucionPadre: 'E.g. National University',
     phDondeSeCargo: 'E.g. Information system, Control office',
     phCodigo: 'E.g. RFC, unique key, etc.',
-    phNombre: 'Contact/responsible person name',
-    phCorreo: 'contact@institution.mx',
-    phObservaciones: 'Additional notes or observations',
 
     opcionesNivelUno: ['Public', 'Private', 'Other'],
     opcionesNivelDos: ['State', 'Federal', 'Company', 'Other'],
