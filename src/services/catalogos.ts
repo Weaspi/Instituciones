@@ -2,7 +2,6 @@ const API_BASE_URL = 'http://172.16.11.24:8000'
 
 async function fetchTodasLasPaginas(urlBase: string, pageSize = 50) {
   const todos: any[] = []
-  let totalPages: number | null = null
   let paginaActual = 1
 
   while (true) {
@@ -20,16 +19,12 @@ async function fetchTodasLasPaginas(urlBase: string, pageSize = 50) {
 
     todos.push(...lista)
 
-    const headerTotalPages = res.headers.get('X-Total-Pages')
-    if (headerTotalPages) {
-      totalPages = Number(headerTotalPages)
-    }
-
-    if (totalPages !== null && paginaActual >= totalPages) break
+    // 👇 Si el backend no envía "next", terminamos
     if (!Array.isArray(data) && !data?.next) break
-    if (lista.length < pageSize) break
 
     paginaActual++
+    
+    // 👇 Límite de seguridad para no hacer un ciclo infinito
     if (paginaActual > 100) break 
   }
 
@@ -52,7 +47,6 @@ function cargarCatalogo(url: string) {
 export async function obtenerPaises(search: string = '') {
   const querySearch = search ? `?search=${encodeURIComponent(search)}` : ''
   
-  // 👇 ESTA LÍNEA ES LA CLAVE: Usa cargarCatalogo para traer TODAS las páginas
   const lista = await cargarCatalogo(`${API_BASE_URL}/api/v1/paises${querySearch}`)
 
   return lista.map((p: any) => ({

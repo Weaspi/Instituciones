@@ -99,7 +99,6 @@ export async function obtenerInstituciones(
   const results = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : []
   
   const count = totalHeader ? Number(totalHeader) : (data?.count ?? results.length)
-
   const totalPages = totalPagesHeader 
     ? Number(totalPagesHeader) 
     : Math.max(1, Math.ceil(count / pageSize))

@@ -252,7 +252,7 @@ export function TablaInstituciones({
 
                     <button
                       type="button"
-                      disabled={paginaActual >= totalPaginas || cargando}
+                      disabled={!haySiguiente || cargando}
                       onClick={() => onCambiarPagina(paginaActual + 1)}
                       className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-md text-gray-700 disabled:opacity-50 hover:bg-gray-50 transition-colors"
                     >
