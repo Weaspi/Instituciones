@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://172.16.11.24:8000'
+const API_BASE_URL = 'http://172.16.11.23:8000'
 
 export type InstitucionAPI = {
   id_institucion: number
@@ -18,19 +18,22 @@ export type InstitucionAPI = {
   cve_institucion: string | null
   ind_empresa: string | null
   origen_informacion: string | null
+  origen_informacion_otro?: string | null 
   tipo_institucion: string | null
   cve_peoplesoft?: string | null
   id_tipo_inst_nivel_uno?: number | null
   id_tipo_inst_nivel_dos?: number | null
 }
 
-export type FiltrosInstituciones = {
+export type FiltrosInstituciones = { 
   page?: number
   size?: number
   page_size?: number
   search?: string
   id_pais?: number | null
   tipo_institucion?: string | null
+  estado?: 'activas' | 'inactivas' | 'todas'
+  ordering?: string
 }
 
 export type CambiosInstitucion = Partial<{
@@ -42,9 +45,11 @@ export type CambiosInstitucion = Partial<{
   id_municipio: number | null
   ind_empresa: string
   origen_informacion: string | null
-
+  origen_informacion_otro: string | null
   id_tipo_inst_nivel_uno?: number | null
   id_tipo_inst_nivel_dos?: number | null
+  nivel_uno_nombre?: string | null
+  nivel_dos_nombre?: string | null
 }>
 
 export type CrearInstitucionPayload = {
@@ -61,8 +66,23 @@ export type CrearInstitucionPayload = {
   id_tipo_inst_nivel_dos: number | null
   ind_empresa: string
   origen_informacion: string | null
+  origen_informacion_otro: string | null
   observaciones: string
 }
+
+export async function restaurarInstitucion(id: number) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/instituciones-c/${id}/restaurar/`, {
+    method: 'POST', 
+    headers: { 'Content-Type': 'application/json' },
+  })
+  
+  if (!response.ok) {
+    const errorText = await response.text()
+    throw new Error(`Error al restaurar institución: ${response.status} - ${errorText}`)
+  }
+  return response.json()
+}
+
 
 export async function obtenerInstituciones(
   filtros: FiltrosInstituciones = {}
@@ -79,15 +99,18 @@ export async function obtenerInstituciones(
   const pageSize = filtros.page_size ?? filtros.size ?? 10
 
   params.append('page', String(filtros.page ?? 1))
-  params.append('page_size', String(pageSize)) 
+  params.append('size', String(pageSize)) 
   params.append('ordering', '-id_institucion')
-
+  params.append('estado', filtros.estado ?? 'activas') 
+  if (filtros.ordering) params.append('ordering', filtros.ordering) 
   if (filtros.search) params.append('desc_institucion', filtros.search)
   if (filtros.id_pais) params.append('id_pais', String(filtros.id_pais))
   if (filtros.tipo_institucion) params.append('tipo_institucion', filtros.tipo_institucion)
 
   const url = `${API_BASE_URL}/api/v1/instituciones-c/?${params.toString()}`
-  const response = await fetch(url)
+  
+  const response = await fetch(url, { cache: 'no-store' })
+  
   if (!response.ok) throw new Error(`Error al obtener instituciones: ${response.status}`)
 
   const data = await response.json()
@@ -97,14 +120,13 @@ export async function obtenerInstituciones(
   const currentPageHeader = response.headers.get('X-Page') 
 
   const results = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : []
+  const count = data?.count !== undefined ? data.count : (totalHeader ? Number(totalHeader) : results.length)
   
-  const count = totalHeader ? Number(totalHeader) : (data?.count ?? results.length)
   const totalPages = totalPagesHeader 
     ? Number(totalPagesHeader) 
     : Math.max(1, Math.ceil(count / pageSize))
     
   const currentPage = currentPageHeader ? Number(currentPageHeader) : (filtros.page ?? 1)
-
   const tieneHeaders = Boolean(totalHeader && totalPagesHeader)
 
   return { 
@@ -132,7 +154,8 @@ export async function crearInstitucion(data: CrearInstitucionPayload) {
 }
 
 export async function eliminarInstitucion(id: number) {
-  const response = await fetch(`${API_BASE_URL}/api/v1/instituciones-c/${id}`, { method: 'DELETE' })
+  const response = await fetch(`${API_BASE_URL}/api/v1/instituciones-c/${id}`, 
+    { method: 'DELETE' })
   if (!response.ok) {
     const errorText = await response.text()
     throw new Error(`Error al eliminar institución: ${response.status} - ${errorText}`)

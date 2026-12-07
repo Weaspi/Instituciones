@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://172.16.11.24:8000'
+const API_BASE_URL = 'http://172.16.11.23:8000'
 
 async function fetchTodasLasPaginas(urlBase: string, pageSize = 50) {
   const todos: any[] = []
@@ -16,15 +16,9 @@ async function fetchTodasLasPaginas(urlBase: string, pageSize = 50) {
     const lista: any[] = Array.isArray(data) ? data : data?.results ?? []
     
     if (lista.length === 0) break
-
     todos.push(...lista)
-
-    // 👇 Si el backend no envía "next", terminamos
     if (!Array.isArray(data) && !data?.next) break
-
     paginaActual++
-    
-    // 👇 Límite de seguridad para no hacer un ciclo infinito
     if (paginaActual > 100) break 
   }
 

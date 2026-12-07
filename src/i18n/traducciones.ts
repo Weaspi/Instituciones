@@ -90,8 +90,8 @@ export const TRADUCCIONES = {
     phCodigo: 'Ej. RFC, clave única, etc.',
 
 
-    opcionesNivelUno: ['Pública', 'Privada', 'Otro'],
-    opcionesNivelDos: ['Estatal', 'Federal', 'Empresa', 'Otro'],
+    opcionesNivelUno: ['Pública', 'Privada'],
+    opcionesNivelDos: ['Estatal', 'Federal', 'Empresa'],
     opcionesPoder: ['Estatal', 'Federal', 'Municipal', 'Otro'],
     opcionesOrigen: [
       'SACI',
@@ -204,8 +204,8 @@ export const TRADUCCIONES = {
     phDondeSeCargo: 'E.g. Information system, Control office',
     phCodigo: 'E.g. RFC, unique key, etc.',
 
-    opcionesNivelUno: ['Public', 'Private', 'Other'],
-    opcionesNivelDos: ['State', 'Federal', 'Company', 'Other'],
+    opcionesNivelUno: ['Public', 'Private'],
+    opcionesNivelDos: ['State', 'Federal', 'Company'],
     opcionesPoder: ['State', 'Federal', 'Municipal', 'Other'],
     opcionesOrigen: [
       'SACI',

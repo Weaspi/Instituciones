@@ -1,4 +1,4 @@
-﻿import { useState, ChangeEvent, FormEvent, useEffect, useMemo } from 'react'
+﻿import { useState, ChangeEvent, FormEvent, useEffect } from 'react'
 import { TRADUCCIONES, type Idioma } from './i18n/traducciones'
 import {
   obtenerInstituciones,
@@ -48,8 +48,11 @@ function App() {
   const [idioma, setIdioma] = useState<Idioma>('es')
   const [editando, setEditando] = useState<InstitucionAPI | null>(null)
   const [modalEliminarAbierto, setModalEliminarAbierto] = useState(false)
+  const [modalRestaurarAbierto, setModalRestaurarAbierto] = useState(false)
+  const [idParaRestaurar, setIdParaRestaurar] = useState<number | null>(null)
   const t = TRADUCCIONES[idioma]
   const [pageSize, setPageSize] = useState(10)
+  const [ordenFiltro, setOrdenFiltro] = useState<string>('-id_institucion')
 
   const [toast, setToast] = useState<{ mensaje: string, tipo: 'error' | 'success' | 'info' } | null>(null)
 
@@ -63,6 +66,8 @@ function App() {
   const [debouncedEntidad, setDebouncedEntidad] = useState('')
   const [busquedaMunicipio, setBusquedaMunicipio] = useState('')
   const [debouncedMunicipio, setDebouncedMunicipio] = useState('')
+
+  const [estadoFiltro, setEstadoFiltro] = useState<'activas' | 'inactivas' | 'todas'>('activas')
 
   const [institucionesAPI, setInstitucionesAPI] = useState<InstitucionAPI[]>([])
   const [cargandoInstituciones, setCargandoInstituciones] = useState(false)
@@ -122,7 +127,6 @@ function App() {
     }
   }, [form.entidad, debouncedMunicipio])
 
-
   useEffect(() => {
     const textoBusqueda = limpiarNombreInstitucion(form.nombreInstitucion)
     
@@ -161,7 +165,7 @@ function App() {
 
   useEffect(() => {
     setPaginaActual(1)
-  }, [pageSize])
+  }, [pageSize, estadoFiltro])
 
   useEffect(() => {
     let cancelado = false
@@ -175,6 +179,8 @@ function App() {
           search: busquedaDebounced,
           id_pais: filtros.id_pais,
           tipo_institucion: filtros.tipo_institucion,
+          estado: estadoFiltro, 
+          ordering: ordenFiltro,
         })
         if (cancelado) return
         setInstitucionesAPI(data.results)
@@ -196,11 +202,11 @@ function App() {
     }
     cargarInstituciones()
     return () => { cancelado = true }
-  }, [paginaActual, busquedaDebounced, filtros.id_pais, filtros.tipo_institucion, pageSize, refreshTrigger])
+  }, [paginaActual, busquedaDebounced, filtros.id_pais, filtros.tipo_institucion, pageSize, refreshTrigger, estadoFiltro])
 
   useEffect(() => {
     if (form.tipoInstitucion === 'NACIONAL') {
-      setForm((prev) => ({ ...prev, pais: '143' }))
+      setForm((prev) => ({ ...prev, pais: '143', entidad: '', municipio: '' }))
     } else if (form.tipoInstitucion === 'EXTRANJERA') {
       setForm((prev) => ({ ...prev, pais: '', entidad: '', municipio: '' }))
     }
@@ -235,7 +241,9 @@ function App() {
       id_tipo_inst_nivel_uno: obtenerIdNivelUno(form.tipoInstitucionNivelUno),
       id_tipo_inst_nivel_dos: obtenerIdNivelDos(form.tipoInstitucionNivelDos),
       ind_empresa: form.privada === 'SI' ? '1' : '0',
-      origen_informacion: form.origenInformacion || null,
+      origen_informacion: form.origenInformacion === 'Otro' 
+        ? form.origenInformacionOtro 
+        : (form.origenInformacion || null),
       observaciones: form.observaciones || '',
       tipo_poder: null,
     }
@@ -285,8 +293,13 @@ function App() {
       cambios.id_tipo_inst_nivel_uno = obtenerIdNivelUno(formEdicion.tipoInstitucionNivelUno)
     }
 
-    if (formEdicion.origenInformacion !== (editando.origen_informacion ?? ''))
-      cambios.origen_informacion = formEdicion.origenInformacion || null
+    const origenFinal = formEdicion.origenInformacion === 'Otro' 
+      ? formEdicion.origenInformacionOtro 
+      : (formEdicion.origenInformacion || null)
+      
+    if (origenFinal !== (editando.origen_informacion ?? null)) {
+      cambios.origen_informacion = origenFinal
+    }
 
     if (Object.keys(cambios).length > 0) {
       try {
@@ -309,11 +322,33 @@ function App() {
       try {
         await eliminarInstitucion(editando.id_institucion)
         setToast({ mensaje: 'Institución eliminada correctamente.', tipo: 'success' })
-        setRefreshTrigger((p) => p + 1)
+        
         setEditando(null)
         setModalEliminarAbierto(false)
+        setRefreshTrigger((p) => p + 1)
+        
       } catch (error) {
         setToast({ mensaje: error instanceof Error ? error.message : 'Error', tipo: 'error' })
+      }
+    }
+  }
+
+  const handleAbrirModalRestaurar = (id: number) => {
+    setIdParaRestaurar(id)
+    setModalRestaurarAbierto(true)
+  }
+
+  const ejecutarRestauracion = async () => {
+    if (idParaRestaurar !== null) {
+      try {
+        await actualizarInstitucion(idParaRestaurar, { is_active: true } as any) 
+        setToast({ mensaje: 'Institución restaurada correctamente.', tipo: 'success' })
+        setRefreshTrigger(p => p + 1) 
+      } catch (error) {
+        setToast({ mensaje: 'Error al restaurar', tipo: 'error' })
+      } finally {
+        setModalRestaurarAbierto(false)
+        setIdParaRestaurar(null)
       }
     }
   }
@@ -348,6 +383,11 @@ function App() {
           pageSize={pageSize}
           setPageSize={setPageSize}
           paises={paises}
+          estadoFiltro={estadoFiltro}
+          setEstadoFiltro={setEstadoFiltro}
+          onRestaurar={handleAbrirModalRestaurar} 
+          ordenFiltro={ordenFiltro}           
+          setOrdenFiltro={setOrdenFiltro}
         />
       ) : (
         <FormularioAlta
@@ -387,12 +427,24 @@ function App() {
           setBusquedaMunicipio={setBusquedaMunicipio}
         />
       )}
-
+     
       <ConfirmModal
         isOpen={modalEliminarAbierto}
         mensaje="¿Estás seguro de que deseas eliminar esta institución? Esta acción no se puede deshacer."
         onConfirm={ejecutarEliminacion}
         onCancel={() => setModalEliminarAbierto(false)}
+      />
+
+      <ConfirmModal
+        isOpen={modalRestaurarAbierto}
+        mensaje="¿Estás seguro de que deseas restaurar esta institución? Volverá a la lista de activas."
+        onConfirm={ejecutarRestauracion}
+        onCancel={() => {
+          setModalRestaurarAbierto(false)
+          setIdParaRestaurar(null)
+        }}
+        textoConfirmar="Sí, restaurar" 
+        colorBoton="bg-(--pguinda700) hover:bg-(--pguinda700)" 
       />
 
       {toast && (

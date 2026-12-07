@@ -24,9 +24,9 @@ function Layout({
 }: LayoutProps) {
   return (
 
-    <div className="min-h-screen bg-slate-100 flex flex-col">
+    <div className="h-screen w-full bg-slate-100 flex flex-col overflow-hidden">
     
-      <div className="sticky top-0 z-50">
+      <div className="z-50 shrink-0 shadow-sm">
         <Header
           t={t}
           vista={vista}
@@ -37,12 +37,10 @@ function Layout({
         />
       </div>
 
-      <div className="flex-1 flex flex-col md:flex-row w-full">
-      <aside className="w-50 bg-linear-to-b from-(--pverde700) to-(--pverde600) text-white p-2 hidden 
-          md:flex flex-col shrink-0 
-          md:sticky 
-          md:top-0 
-          md:h-screen overflow-y-auto z-40 shadow-[15px_0_50px_rgba(0,0,0,0.2)]">
+
+      <div className="flex-1 flex flex-row w-full overflow-hidden">
+        <aside className="w-50 bg-linear-to-b from-(--pverde700) to-(--pverde600) text-white p-2 hidden 
+            md:flex flex-col shrink-0 h-full overflow-y-auto z-40 shadow-[15px_0_50px_rgba(0,0,0,0.2)]">
 
           <h2 className="text-xl font-bold mb-8 font-patria"></h2>
           <nav className="space-y-4 flex-1">
@@ -66,7 +64,6 @@ function Layout({
               {t.navRegistradas} ({totalRegistradas})
             </button>
 
-      
             <button
               type="button"
               onClick={onIrMasiva}
@@ -76,20 +73,15 @@ function Layout({
             >
            {t.cargaMasiva}
             </button>
-      
           </nav>
         </aside>
 
-
-        <main
+     <main
           id="mainContent"
-          className="flex-1 w-full relative z-10 flex flex-col"
-        >
-          {children}
+          className="flex-1 w-full relative z-10 overflow-y-auto flex flex-col bg-slate-100">
+          {children} <Footer t={t} />
         </main>
       </div>
-
-      <Footer t={t} />    
     </div>
   )
 }

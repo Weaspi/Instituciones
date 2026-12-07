@@ -15,11 +15,23 @@ export type InstitucionForm = {
   correo: string
   observaciones: string
   origenInformacion: string
+  origenInformacionOtro: string 
 }
 
 export const FORM_INICIAL: InstitucionForm = {
-  nombreInstitucion: '', tipoInstitucion: '', tipoInstitucionNivelUno: '', tipoInstitucionNivelDos: '',
-  pais: '', entidad: '', municipio: '', privada: '', nombre: '', correo: '', observaciones: '', origenInformacion: '',
+  nombreInstitucion: '', 
+  tipoInstitucion: '', 
+  tipoInstitucionNivelUno: '', 
+  tipoInstitucionNivelDos: '',
+  pais: '', 
+  entidad: '', 
+  municipio: '', 
+  privada: '', 
+  nombre: '', 
+  correo: '', 
+  observaciones: '', 
+  origenInformacion: '',
+  origenInformacionOtro: '', 
 }
 
 export const limpiarNombreInstitucion = (s: string) =>
@@ -37,11 +49,19 @@ function AutocompleteTabla({
   const [busqueda, setBusqueda] = useState('')
   const [escribiendo, setEscribiendo] = useState(false) 
   const contenedorRef = useRef<HTMLDivElement>(null)
+  const [textoFijo, setTextoFijo] = useState('')
 
   const opcionSeleccionada = opciones.find(o => String(o.id) === value)
+  
+  useEffect(() => {
+    if (opcionSeleccionada) {
+      setTextoFijo(opcionSeleccionada.nombre)
+    }
+  }, [opcionSeleccionada])
+
   const textoMostrado = escribiendo 
     ? busqueda 
-    : (opcionSeleccionada?.nombre ?? (disabled && value === '143' ? 'México' : ''))
+    : (opcionSeleccionada?.nombre ?? (disabled && value === '143' ? 'México' : textoFijo))
 
   useEffect(() => {
     const handler = (e: MouseEvent) => { 
@@ -72,7 +92,10 @@ function AutocompleteTabla({
           setEscribiendo(true)
           setAbierto(true)
           if (onSearch) onSearch(e.target.value) 
-          if (e.target.value === '') onChange('') 
+          if (e.target.value === '') {
+            onChange('') 
+            setTextoFijo('')
+          }
         }}
         onFocus={() => { setAbierto(true); setEscribiendo(true); setBusqueda('') }}
         autoComplete="off"
@@ -90,7 +113,13 @@ function AutocompleteTabla({
                 return (
                   <tr 
                     key={op.id} 
-                    onClick={() => { onChange(String(op.id)); setAbierto(false); setEscribiendo(false); setBusqueda('') }}
+                    onClick={() => { 
+                      onChange(String(op.id)); 
+                      setTextoFijo(op.nombre);
+                      setAbierto(false); 
+                      setEscribiendo(false); 
+                      setBusqueda('') 
+                    }}
                     className={`cursor-pointer transition-colors ${activo ? 'bg-[#5c0a2e]/5' : 'hover:bg-gray-50'}`}
                   >
                     <td className="px-3 py-2 text-gray-700">{op.nombre}</td>
@@ -206,11 +235,17 @@ export function FormularioAlta({
   setBusquedaEntidad, 
   setBusquedaMunicipio, 
   institucionesSimilares,
-  buscandoDuplicados // 👈 Se recibe
+  buscandoDuplicados 
 }: any) {
 
   const camposObligatorios = [
-    form.nombreInstitucion, form.tipoInstitucion, form.privada, form.tipoInstitucionNivelUno, form.tipoInstitucionNivelDos, form.pais, form.origenInformacion,
+    form.nombreInstitucion, 
+    form.tipoInstitucion, 
+    form.privada, 
+    form.tipoInstitucionNivelUno, 
+    form.tipoInstitucionNivelDos, 
+    form.pais, 
+    form.origenInformacion,
   ]
 
   const camposLlenos = camposObligatorios.filter((valor) => valor && valor.trim() !== '').length
@@ -259,9 +294,8 @@ export function FormularioAlta({
               {buscandoDuplicados && (
                 <p className="text-sm text-gray-500 mt-1">Buscando duplicados...</p>
               )}
-
               {!buscandoDuplicados && institucionesSimilares && institucionesSimilares.length > 0 && (
-                <div className="absolute z-50 mt-1 w-full bg-yellow-50 border border-yellow-300 rounded-md shadow-lg p-3 text-sm">
+                <div className="bg-yellow-50 border border-yellow-300 rounded-md shadow-sm p-3 text-sm mt-2">
                   <p className="font-semibold text-yellow-800 mb-1">Posibles duplicados encontrados:</p>
                   <ul className="list-disc pl-5 text-yellow-700 max-h-32 overflow-y-auto">
                     {institucionesSimilares.map((inst: any) => (
@@ -290,14 +324,45 @@ export function FormularioAlta({
               </select>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-sm font-bold text-gray-700">{t.origenInformacion} <span className="text-red-500">*</span></label>
-              <select name="origenInformacion" value={form.origenInformacion} onChange={handleChange} required className="w-full border-gray-300 rounded-md p-2 border focus:border-[#5c0a2e]">
-                <option value="">{t.seleccionaOpcion}</option>
-                {t.opcionesOrigen.map((op: string) => <option key={op} value={op}>{op}</option>)}
-              </select>
-            </div>
+            <div>
+              <label className="text-sm font-medium text-slate-700 block mb-1">{t.origenInformacion}</label>
 
+              {form.origenInformacion === 'Otro' ? (
+                <div className="relative">
+                  <input
+                    type="text"
+                    name="origenInformacionOtro"
+                    value={form.origenInformacionOtro}
+                    onChange={handleChange}
+                    className="input-style w-full pr-16"
+                    placeholder="Especifica el origen"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleChange({ target: { name: 'origenInformacion', value: '' } } as any)
+                      handleChange({ target: { name: 'origenInformacionOtro', value: '' } } as any)
+                    }}
+                    className="absolute right-3 top-2.5 text-xs text-slate-500 hover:text-[#13322e] underline"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <select
+                  name="origenInformacion"
+                  value={form.origenInformacion}
+                  onChange={handleChange}
+                  className="input-style w-full"
+                >
+                  <option value="">{t.seleccionaOpcion}</option>
+                  {t.opcionesOrigen.map((op: string) => (
+                    <option key={op} value={op}>{op}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+  
             <div className="space-y-1.5 md:col-span-3">
               <NivelesAcordeon form={form} setForm={setForm} t={t} />
             </div>
@@ -362,11 +427,31 @@ export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEli
     nombre: '',
     correo: '', 
     observaciones: '', 
-    origenInformacion: institucion.origen_informacion ?? '',
+    origenInformacion: institucion.origen_informacion 
+        ? (t.opcionesOrigen.includes(institucion.origen_informacion) ? institucion.origen_informacion : 'Otro')
+        : '',
+    origenInformacionOtro: institucion.origen_informacion && !t.opcionesOrigen.includes(institucion.origen_informacion) 
+        ? institucion.origen_informacion 
+        : (institucion.origen_informacion_otro ?? ''),
   })
 
   const [entidades, setEntidades] = useState<any[]>([])
   const [municipios, setMunicipios] = useState<any[]>([])
+  
+  const [isFirstRender, setIsFirstRender] = useState(true)
+
+  useEffect(() => {
+    if (isFirstRender) {
+      setIsFirstRender(false)
+      return
+    }
+
+    if (form.tipoInstitucion === 'NACIONAL') {
+      setForm((prev) => ({ ...prev, pais: '143', entidad: '', municipio: '' }))
+    } else if (form.tipoInstitucion === 'EXTRANJERA') {
+      setForm((prev) => ({ ...prev, pais: '', entidad: '', municipio: '' }))
+    }
+  }, [form.tipoInstitucion])
 
   useEffect(() => {
     let activo = true
@@ -465,14 +550,42 @@ export function ModalEditar({ institucion, t, idioma, onCerrar, onGuardar, onEli
           </div>
           <div>
             <label className="text-sm font-medium text-slate-700 block mb-1">{t.origenInformacion}</label>
-            <select name="origenInformacion" value={form.origenInformacion} onChange={handleChange} className="input-style w-full">
-              <option value="">{t.seleccionaOpcion}</option>
-              {t.opcionesOrigen.map((op: string) => <option key={op} value={op}>{op}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-slate-700 block mb-1">{t.observaciones}</label>
-            <textarea name="observaciones" value={form.observaciones} onChange={handleChange} rows={3} className="input-style w-full" />
+            
+            {form.origenInformacion === 'Otro' ? (
+              <div className="relative">
+                <input
+                  type="text"
+                  name="origenInformacionOtro"
+                  value={form.origenInformacionOtro}
+                  onChange={handleChange}
+                  className="input-style w-full pr-16"
+                  placeholder="Especifica el origen"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleChange({ target: { name: 'origenInformacion', value: '' } } as any)
+                    handleChange({ target: { name: 'origenInformacionOtro', value: '' } } as any)
+                  }}
+                  className="absolute right-3 top-2.5 text-xs text-slate-500 hover:text-[#13322e] underline"
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <select
+                name="origenInformacion"
+                value={form.origenInformacion}
+                onChange={handleChange}
+                className="input-style w-full"
+              >
+                <option value="">{t.seleccionaOpcion}</option>
+                {t.opcionesOrigen.map((op: string) => (
+                  <option key={op} value={op}>{op}</option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 

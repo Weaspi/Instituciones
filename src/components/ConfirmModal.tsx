@@ -2,12 +2,16 @@ export function ConfirmModal({
   isOpen, 
   mensaje, 
   onConfirm, 
-  onCancel 
+  onCancel,
+  textoConfirmar = "Sí, eliminar",
+  colorBoton ="bg-(--pguinda700) hover:bg-(--pguinda700)" 
 }: { 
   isOpen: boolean, 
   mensaje: string, 
   onConfirm: () => void, 
-  onCancel: () => void 
+  onCancel: () => void,
+  textoConfirmar?: string,
+  colorBoton?: string
 }) {
   if (!isOpen) return null
 
@@ -25,9 +29,9 @@ export function ConfirmModal({
           </button>
           <button 
             onClick={onConfirm} 
-            className="px-4 py-2 text-sm font-medium text-white bg-[#5c0a2e] rounded-md hover:bg-[#4a0825]"
+            className={`px-4 py-2 text-sm font-medium text-white rounded-md ${colorBoton}`}
           >
-            Sí, eliminar
+            {textoConfirmar}
           </button>
         </div>
       </div>

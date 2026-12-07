@@ -1,6 +1,4 @@
 import { useMemo } from 'react'
-import { type InstitucionAPI } from '../services/instituciones'
-import { type Traduccion, type Idioma } from '../i18n/traducciones'
 import { type InstitucionForm } from './FormularioAlta'
 
 type InstitucionGuardada = InstitucionForm & {
@@ -14,7 +12,7 @@ export function TablaInstituciones({
   cargando, 
   error, 
   t, 
-  idioma, 
+  idioma,
   paginaActual, 
   totalPaginas, 
   totalRegistros, 
@@ -25,46 +23,22 @@ export function TablaInstituciones({
   onEditar, 
   pageSize, 
   setPageSize,
-  paises 
-}: {
-  institucionesAPI: InstitucionAPI[]
-  cargando: boolean
-  error: string | null
-  t: Traduccion
-  idioma: Idioma
-  paises: any[] 
-  paginaActual: number
-  totalPaginas: number
-  totalRegistros: number
-  haySiguiente: boolean
-  onCambiarPagina: (p: number) => void
-  filtros: {
-    search: string
-    id_pais: number | null
-    tipo_institucion: string | null
-  }
-  setFiltros: React.Dispatch<
-    React.SetStateAction<{
-      search: string
-      id_pais: number | null
-      tipo_institucion: string | null
-    }>
-  >
-  onEditar: (institucion: InstitucionAPI) => void
-  pageSize: number
-  setPageSize: (size: number) => void
-}) {
+  estadoFiltro,
+  setEstadoFiltro,
+  onRestaurar,
+  ordenFiltro,       // 👈 Recibimos la nueva prop
+  setOrdenFiltro     // 👈 Recibimos la nueva prop
+}: any) {
+
   const filtradas: InstitucionGuardada[] = useMemo(() => {
-    return (institucionesAPI ?? []).map((i) => ({
+    return (institucionesAPI ?? []).map((i: any) => ({
       _id: `api-${i.id_institucion}`,
       idNumerico: i.id_institucion,
       fechaRegistro: '',
-
       nombreInstitucion: i.desc_institucion,
       tipoInstitucion: i.tipo_institucion ?? '',
       tipoInstitucionNivelUno: i.nivel_uno_nombre ?? '',
       tipoInstitucionNivelDos: i.nivel_dos_nombre ?? '',
-
       pais: i.pais_nombre ?? '',
       entidad: i.entidad_nombre ?? '',
       municipio: i.municipio_nombre ?? '',
@@ -73,6 +47,7 @@ export function TablaInstituciones({
       correo: '',
       observaciones: '',
       origenInformacion: i.origen_informacion ?? '',
+      origenInformacionOtro: i.origen_informacion_otro ?? '',
     }))
   }, [institucionesAPI])
 
@@ -90,8 +65,9 @@ export function TablaInstituciones({
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
           <div className="p-6 md:p-8">
             
+            {/* 👇 BARRA DE FILTROS CORREGIDA (4 columnas) 👇 */}
             <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-              <div className="md:col-span-2">
+              <div>
                 <label className="text-sm font-medium text-gray-800 mb-1.5 block">
                   {idioma === 'es' ? 'Buscar institución' : 'Search institution'}
                 </label>
@@ -99,55 +75,45 @@ export function TablaInstituciones({
                   type="text"
                   placeholder={t.buscar}
                   value={filtros.search}
-                  onChange={(e) => {
-                    setFiltros((prev) => ({ ...prev, search: e.target.value }))
-                  }}
+                  onChange={(e) => setFiltros((prev: any) => ({ ...prev, search: e.target.value }))}
                   className="w-full border-gray-300 rounded-md p-2.5 border focus:border-[#9d2449] focus:ring-1 focus:ring-[#9d2449] text-sm"
                 />
               </div>
 
               <div>
                 <label className="text-sm font-medium text-gray-800 mb-1.5 block">
-                  {idioma === 'es' ? 'País' : 'Country'}
+                  {idioma === 'es' ? 'Estado' : 'Status'}
                 </label>
                 <select
-                  value={filtros.id_pais ?? ''}
+                  value={estadoFiltro}
                   onChange={(e) => {
-                    setFiltros((prev) => ({
-                      ...prev,
-                      id_pais: e.target.value ? Number(e.target.value) : null,
-                    }))
+                    setEstadoFiltro(e.target.value)
                     onCambiarPagina(1)
                   }}
-                  className="w-full border-gray-300 rounded-md p-2.5 border focus:border-[#9d2449] focus:ring-1 focus:ring-[#9d2449] text-sm"
+                  className="w-full border-gray-300 rounded-md p-2.5 border focus:border-[#9d2449] focus:ring-1 focus:ring-[#9d2449] text-sm font-medium"
                 >
-                  <option value="">{idioma === 'es' ? 'Todos' : 'All'}</option>
-                  {paises.map((pais) => (
-                    <option key={pais.id} value={pais.id}>
-                      {pais.nombre}
-                    </option>
-                  ))}
+                  <option value="activas">Activas</option>
+                  <option value="inactivas">Inactivas (Eliminadas)</option>
+                  <option value="todas">Todas</option>
                 </select>
               </div>
 
               <div>
                 <label className="text-sm font-medium text-gray-800 mb-1.5 block">
-                  {idioma === 'es' ? 'Tipo' : 'Type'}
+                  {idioma === 'es' ? 'Ordenar por' : 'Sort by'}
                 </label>
                 <select
-                  value={filtros.tipo_institucion ?? ''}
+                  value={ordenFiltro}
                   onChange={(e) => {
-                    setFiltros((prev) => ({
-                      ...prev,
-                      tipo_institucion: e.target.value || null,
-                    }))
+                    setOrdenFiltro(e.target.value)
                     onCambiarPagina(1)
                   }}
-                  className="w-full border-gray-300 rounded-md p-2.5 border focus:border-[#9d2449] focus:ring-1 focus:ring-[#9d2449] text-sm"
+                  className="w-full border-gray-300 rounded-md p-2.5 border focus:border-[#9d2449] focus:ring-1 focus:ring-[#9d2449] text-sm font-medium"
                 >
-                  <option value="">{idioma === 'es' ? 'Todos' : 'All'}</option>
-                  <option value="NACIONAL">{idioma === 'es' ? 'Nacional' : 'National'}</option>
-                  <option value="EXTRANJERA">{idioma === 'es' ? 'Extranjera' : 'Foreign'}</option>
+                  <option value="-id_institucion">Más recientes primero</option>
+                  <option value="id_institucion">Más antiguos primero</option>
+                  <option value="-desc_institucion">Nombre (Z-A)</option>
+                  <option value="desc_institucion">Nombre (A-Z)</option>
                 </select>
               </div>
             </div>
@@ -197,18 +163,30 @@ export function TablaInstituciones({
                           <td className="px-4 py-3 text-gray-600">{i.tipoInstitucionNivelUno}</td>
                           <td className="px-4 py-3 text-gray-600">{i.tipoInstitucionNivelDos}</td>
                           <td className="px-4 py-3 text-center">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const original = institucionesAPI.find(
-                                  (x) => x.id_institucion === i.idNumerico
-                                )
-                                if (original) onEditar(original)
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-[#9d2449] transition-colors hover:bg-gray-50 focus:ring-2 focus:ring-[#9d2449]"
-                            >
-                              {idioma === 'es' ? 'Editar' : 'Edit'}
-                            </button>
+                            
+                            {estadoFiltro === 'inactivas' ? (
+                              <button
+                                type="button"
+                                onClick={() => onRestaurar(i.idNumerico)}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-(--pguinda900) bg-white px-3 py-1.5 text-xs font-medium text-green-900 transition-colors hover:bg-green-50 focus:ring-2 focus:ring-green-600"
+                              >
+                                Restaurar
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const original = institucionesAPI.find(
+                                    (x: any) => x.id_institucion === i.idNumerico
+                                  )
+                                  if (original) onEditar(original)
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-[#9d2449] transition-colors hover:bg-gray-50 focus:ring-2 focus:ring-[#9d2449]"
+                              >
+                                {idioma === 'es' ? 'Editar' : 'Edit'}
+                              </button>
+                            )}
+                            
                           </td>
                         </tr>
                       ))}
@@ -216,7 +194,6 @@ export function TablaInstituciones({
                   </table>
                 </div>
 
-                {/* Paginación */}
                 <div className="flex flex-col md:flex-row items-center justify-between mt-6 gap-4">
                   <div className="flex items-center gap-4">
                     <span className="text-sm text-gray-600">
