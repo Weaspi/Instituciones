@@ -26,8 +26,9 @@ export function TablaInstituciones({
   estadoFiltro,
   setEstadoFiltro,
   onRestaurar,
-  ordenFiltro,       // 👈 Recibimos la nueva prop
-  setOrdenFiltro     // 👈 Recibimos la nueva prop
+  ordenFiltro,      
+  setOrdenFiltro,     
+  onRecargar
 }: any) {
 
   const filtradas: InstitucionGuardada[] = useMemo(() => {
@@ -55,17 +56,44 @@ export function TablaInstituciones({
     <div className="w-full">
       <div className="max-w-8xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
         
-        <div className="mb-6">
-          <span className="text-xs font-semibold tracking-wider text-[#9d2449] uppercase">{t.catalogo}</span>
-          <h2 className="text-[22px] font-semibold text-gray-900 leading-tight font-(family-name:--font-patria)">
-            {t.listaTitulo}
-          </h2>
+        {/* 👇 CABECERA CORREGIDA 👇 */}
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <span className="text-xs font-semibold tracking-wider text-[#9d2449] uppercase">{t.catalogo}</span>
+            <h2 className="text-[22px] font-semibold text-gray-900 leading-tight font-(family-name:--font-patria)">
+              {t.listaTitulo}
+            </h2>
+          </div>
+          
+          <button
+            onClick={onRecargar}
+            disabled={cargando}
+            className="flex items-center gap-2 px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Recargar datos"
+          >
+            <svg 
+              xmlns="http://www.w3.org/2000/svg" 
+              width="16" 
+              height="16" 
+              viewBox="0 0 24 24" 
+              fill="none" 
+              stroke="currentColor" 
+              strokeWidth="2" 
+              strokeLinecap="round" 
+              strokeLinejoin="round" 
+              className={cargando ? "animate-spin" : ""}
+            >
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+            {cargando ? 'Recargando...' : 'Recargar'}
+          </button>
         </div>
 
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
           <div className="p-6 md:p-8">
             
-            {/* 👇 BARRA DE FILTROS CORREGIDA (4 columnas) 👇 */}
+            {/* BARRA DE FILTROS */}
             <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
               <div>
                 <label className="text-sm font-medium text-gray-800 mb-1.5 block">

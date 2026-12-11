@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://172.16.11.23:8000'
+const API_BASE_URL = 'http://172.16.11.17:8000'
 
 async function fetchTodasLasPaginas(urlBase: string, pageSize = 50) {
   const todos: any[] = []

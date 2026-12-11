@@ -21,7 +21,7 @@ export function Toast({
   }
 
   return (
-    <div className={`fixed top-25 right-4 z-[9999] flex items-start gap-3 p-4 border-l-4 rounded-md shadow-lg max-w-md transition-all duration-300 ${colores[tipo]}`}>
+    <div className={`fixed top-25 right-4 z-9999 flex items-start gap-3 p-4 border-l-4 rounded-md shadow-lg max-w-md transition-all duration-300 ${colores[tipo]}`}>
       <div className="flex-1">
         <p className="font-semibold text-sm">{tipo === 'error' ? 'Error' : tipo === 'success' ? 'Éxito' : 'Aviso'}</p>
         <p className="text-sm mt-1">{mensaje}</p>

@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef, ChangeEvent } from 'react'
-import { TRADUCCIONES, type Traduccion } from '../i18n/traducciones'
-import { obtenerPaises, obtenerEntidades, obtenerMunicipios } from '../services/catalogos'
+import { TRADUCCIONES } from '../i18n/traducciones'
+import { obtenerEntidades, obtenerMunicipios } from '../services/catalogos'
 
 export type InstitucionForm = {
   nombreInstitucion: string

@@ -91,6 +91,10 @@ function App() {
   const [duplicadosApi, setDuplicadosApi] = useState<InstitucionAPI[]>([])
   const [buscandoDuplicados, setBuscandoDuplicados] = useState(false)
 
+  const recargarTabla = () => {
+    setRefreshTrigger((prev) => prev + 1)
+  }
+
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedPais(busquedaPais), 500)
     return () => clearTimeout(timer)
@@ -202,7 +206,7 @@ function App() {
     }
     cargarInstituciones()
     return () => { cancelado = true }
-  }, [paginaActual, busquedaDebounced, filtros.id_pais, filtros.tipo_institucion, pageSize, refreshTrigger, estadoFiltro])
+  }, [paginaActual, busquedaDebounced, filtros.id_pais, filtros.tipo_institucion, pageSize, refreshTrigger, estadoFiltro, ordenFiltro])
 
   useEffect(() => {
     if (form.tipoInstitucion === 'NACIONAL') {
@@ -256,7 +260,7 @@ function App() {
       setPaginaActual(1)
       setBusquedaDebounced('')
       setFiltros({ search: '', id_pais: null, tipo_institucion: null })
-      setRefreshTrigger((p) => p + 1)
+      recargarTabla()
       setVista('lista')
       setForm(FORM_INICIAL)
     } catch (error) {
@@ -305,7 +309,7 @@ function App() {
       try {
         await actualizarInstitucion(editando.id_institucion, cambios)
         setToast({ mensaje: 'Institución actualizada correctamente.', tipo: 'success' })
-        setRefreshTrigger((p) => p + 1)
+        recargarTabla()
         setEditando(null)
       } catch (error) {
         setToast({ mensaje: error instanceof Error ? error.message : 'Error', tipo: 'error' })
@@ -325,7 +329,7 @@ function App() {
         
         setEditando(null)
         setModalEliminarAbierto(false)
-        setRefreshTrigger((p) => p + 1)
+        recargarTabla()
         
       } catch (error) {
         setToast({ mensaje: error instanceof Error ? error.message : 'Error', tipo: 'error' })
@@ -343,7 +347,7 @@ function App() {
       try {
         await actualizarInstitucion(idParaRestaurar, { is_active: true } as any) 
         setToast({ mensaje: 'Institución restaurada correctamente.', tipo: 'success' })
-        setRefreshTrigger(p => p + 1) 
+        recargarTabla()
       } catch (error) {
         setToast({ mensaje: 'Error al restaurar', tipo: 'error' })
       } finally {
@@ -388,6 +392,8 @@ function App() {
           onRestaurar={handleAbrirModalRestaurar} 
           ordenFiltro={ordenFiltro}           
           setOrdenFiltro={setOrdenFiltro}
+          onRecargar={recargarTabla}          
+          recargando={cargandoInstituciones}
         />
       ) : (
         <FormularioAlta

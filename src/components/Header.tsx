@@ -15,11 +15,7 @@ type HeaderProps = {
 
 function Header({
   t,
-  vista,
-  totalRegistradas,
   onCambiarIdioma,
-  onIrAlta,
-  onIrLista,
 }: HeaderProps) {
   return (
     <header className="header">
